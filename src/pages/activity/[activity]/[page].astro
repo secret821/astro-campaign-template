@@ -1,0 +1,46 @@
+---
+import ActivityClient from '../../../components/ActivityClient';
+import '/src/styles/global.css';
+
+export async function getStaticPaths() {
+  const modulePaths = Object.keys(import.meta.glob('/src/activity/*/*/Page.tsx'));
+  const targetActivity = import.meta.env.ACTIVITY;
+  const targetPage = import.meta.env.PAGE;
+  const pair = typeof import.meta.env.ACTIVITY_PAGE === 'string'
+    ? import.meta.env.ACTIVITY_PAGE.trim()
+    : '';
+  const [pairActivity, pairPage] = pair ? pair.split('/') : [];
+  const resolvedActivity = targetActivity || pairActivity;
+  const resolvedPage = targetPage || pairPage;
+  return modulePaths
+    .map((modulePath) => {
+      const match = modulePath.match(/\/activity\/([^/]+)\/([^/]+)\/Page\.tsx$/);
+      if (!match) {
+        return null;
+      }
+      const [, activity, page] = match;
+      if (resolvedActivity && activity !== resolvedActivity) {
+        return null;
+      }
+      if (resolvedPage && page !== resolvedPage) {
+        return null;
+      }
+      return {
+        params: { activity, page },
+      };
+    })
+    .filter(Boolean);
+}
+
+const { activity, page } = Astro.params;
+const modulePath = `/src/activity/${activity}/${page}/Page.tsx`;
+---
+
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>活动页</title>
+</head>
+
+<ActivityClient client:load modulePath={modulePath} />
+
